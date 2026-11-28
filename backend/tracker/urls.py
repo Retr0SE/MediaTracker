@@ -3,7 +3,7 @@ from .views import (UserMediaListAPIView, UserMediaAllAPIView,
                     AddMediaAPIView, DeleteMediaAPIView,
                     LiveSearchAPIView, UpdateMediaAPIView,
                     FriendMediaAPIList, UserMediaDetailAPIView, MediaReviewAPIView,
-                    UniversalMediaDetailAPIView)
+                    UniversalMediaDetailAPIView, MediaStatsAPIView)
 
 urlpatterns = [ 
     path('my-list/', UserMediaListAPIView.as_view(), name='my-list'),
@@ -19,4 +19,6 @@ urlpatterns = [
     path('catalog/<int:media_item_id>/reviews/', MediaReviewAPIView.as_view(), name='catalog-reviews'),
 
     path('users/<int:user_id>/media/', FriendMediaAPIList.as_view(), name='friend-list'),
+    path('stats/top/', MediaStatsAPIView.as_view(), name='media-stats-top'),
+
 ]

@@ -9,11 +9,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import UserMedia, MediaItem
+from .models import UserMedia, MediaItem, MediaStatsView
 from .serializers import UserMediaSerializer, ReviewSerializer, UniversalMediaDetailSerializer
 from .utils import fetch_omdb_info
 
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import extend_schema, inline_serializer, OpenApiParameter
 
 
 class NullsLastOrderingFilter(filters.OrderingFilter):
@@ -29,7 +29,7 @@ class NullsLastOrderingFilter(filters.OrderingFilter):
             return queryset.order_by(*f_ordering)
         return queryset
 
-@extend_schema(tags=['Catalog'], summary='Пошук медіа')
+@extend_schema(tags=['Catalog'], summary='Пошук медіа', parameters=[OpenApiParameter(name='q', type=str, location=OpenApiParameter.QUERY, required=True, description='Назва для пошуку в OMDb')])
 class LiveSearchAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -38,7 +38,12 @@ class LiveSearchAPIView(APIView):
 
         if len(query) < 3:
             return Response([])
-            
+
+        cache_key = f'omdb_search:{query.lower()}'
+        cached_results = cache.get(cache_key)
+        if cached_results is not None:
+            return Response(cached_results)
+        
         url = "http://www.omdbapi.com/"
         params = {
             'apikey': settings.OMDB_API_KEY,
@@ -46,11 +51,11 @@ class LiveSearchAPIView(APIView):
         }
 
         try:
-            response = requests.get(url, params=params)
+            response = requests.get(url, params=params, timeout=5)
             data = response.json()
-            if data.get('Response') == 'True':
-                return Response(data.get('Search', []))
-            return Response([])
+            results = data.get('Search', []) if data.get('Response') == 'True' else []
+            cache.set(cache_key, results, timeout=3600)
+            return Response(results)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -64,6 +69,8 @@ class UserMediaListAPIView(generics.ListAPIView):
     ordering = ['-id']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return UserMedia.objects.none()
         return UserMedia.objects.filter(user=self.request.user).select_related('media_item')
 
 @extend_schema(tags=['Tracker'], summary='Повний список медіа користувача')
@@ -73,6 +80,8 @@ class UserMediaAllAPIView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return UserMedia.objects.none()
         return UserMedia.objects.filter(user=self.request.user).select_related('media_item')
 
 @extend_schema(tags=['Tracker'], summary='Деталі медіа')
@@ -81,6 +90,8 @@ class UserMediaDetailAPIView(generics.RetrieveAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return UserMedia.objects.none()
         return UserMedia.objects.filter(user=self.request.user).select_related('media_item')
 
 @extend_schema(
@@ -168,7 +179,7 @@ class DeleteMediaAPIView(APIView):
     def delete(self, request, pk):
         media_to_delete = get_object_or_404(UserMedia, id=pk, user=request.user)
         media_to_delete.delete()
-        return Response({'message': 'The film has been removed.'}, status=status.HTTP_204_NO_CONTENT)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @extend_schema(tags=['Catalog'], summary='Детальна інформація про медіа')
@@ -176,6 +187,16 @@ class UniversalMediaDetailAPIView(generics.RetrieveAPIView):
     queryset = MediaItem.objects.all()
     serializer_class = UniversalMediaDetailSerializer
     permission_classes = [IsAuthenticated]
+
+    def retrieve(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        cache_key = f'media_detail_{pk}'
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().retrieve(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=900)
+        return response
 
 @extend_schema(tags=['Users'], summary='Список медіа іншого користувача')
 class FriendMediaAPIList(generics.ListAPIView):
@@ -212,7 +233,7 @@ class MediaReviewAPIView(generics.ListAPIView):
         user = self.request.user
 
         friends_ids = list(user.following.values_list('following_id', flat=True))
-        queryset = UserMedia.objects.filter(media_item_id=media_id).exclude(review__exact='')
+        queryset = UserMedia.objects.filter(media_item_id=media_id).exclude(review__isnull=True).exclude(review__exact='').select_related('user')
         
         queryset = queryset.annotate(
             priority=Case(
@@ -224,3 +245,18 @@ class MediaReviewAPIView(generics.ListAPIView):
         )
 
         return queryset.order_by('-priority', 'added_at')
+
+
+@extend_schema(tags=['Catalog'], summary='Топ медіа за статистикою користувачів (SQL View + Redis)')
+class MediaStatsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        cache_key = 'media_stats_top'
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+
+        stats = list(MediaStatsView.objects.filter(trackers_count__gt=0).order_by('-trackers_count', '-avg_user_score').values('media_item_id', 'title', 'media_type', 'trackers_count', 'avg_user_score', 'completed_count')[:20])
+        cache.set(cache_key, stats, timeout=300)
+        return Response(stats)

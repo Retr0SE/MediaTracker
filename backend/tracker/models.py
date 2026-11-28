@@ -5,13 +5,10 @@ from django.dispatch import receiver
 from django.core.cache import cache 
 
 
-# Create your models here.
 class MediaItem(models.Model):
     MEDIA_TYPES = [
         ('movie', 'Фільм'),
         ('series', 'Серіал'),
-        ('anime', 'Аніме'),
-        ('book', 'Книга'),
     ]
 
     title = models.CharField(max_length=255, verbose_name='Назва')
@@ -38,6 +35,10 @@ class MediaItem(models.Model):
     class Meta:
         verbose_name = "Список тайтлів"
         verbose_name_plural = "Список тайтлів"
+        indexes = [
+            models.Index(fields=['media_type', 'release_year', 'title'], name='media_type_year_title_idx'),
+            models.Index(fields=['title'], name='media_title_idx'),
+        ]
 
 class UserMedia(models.Model):
     STATUS_CHOICE = [
@@ -53,20 +54,45 @@ class UserMedia(models.Model):
     score = models.PositiveSmallIntegerField(blank=True, null=True, verbose_name='Оцінка')
     review = models.TextField(blank=True, null=True, verbose_name='Відгук')
     added_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата додавання')
-    updated_at = models.DateTimeField(auto_now_add=True, verbose_name='Останнє оновлення')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Останнє оновлення')
 
     class Meta:
         unique_together = ('user', 'media_item')
         verbose_name = "Список тайтлів користувача"
         verbose_name_plural = "Списки тайтлів користувачів"
+        indexes = [
+            models.Index(fields=['user', 'status', '-added_at'], name='um_user_status_added_idx'),
+            models.Index(fields=['media_item', '-added_at'], name='um_media_added_idx'),
+            models.Index(fields=['user', '-score'], name='um_user_score_idx'),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - {self.media_item.title} ({self.get_status_display()})"
 
 
+class MediaStatsView(models.Model):
+    media_item_id = models.BigIntegerField(primary_key=True)
+    title = models.CharField(max_length=255)
+    media_type = models.CharField(max_length=20)
+    trackers_count = models.IntegerField()
+    avg_user_score = models.DecimalField(max_digits=4, decimal_places=2, null=True)
+    completed_count = models.IntegerField()
+
+    class Meta:
+        managed = False
+        db_table = 'tracker_media_stats_views'
+
 @receiver(post_save, sender=UserMedia)
 @receiver(post_delete, sender=UserMedia)
 def clear_user_media_cache(sender, instance, **kwargs):
-    keys_to_delete = [f'user_media_list_{instance.user_id}_page_{i}' for i in range(1,21)]
-    cache.delete_many(keys_to_delete)
-    print(f"REDIS: Cache automatically cleared for user {instance.user_id} via Signal")
+    if hasattr(cache, 'delete_pattern'):
+        cache.delete_pattern(f'user_media_list_{instance.user_id}_page_*')
+    else:
+        cache.delete_many([f'user_media_list_{instance.user_id}_page_{i}' for i in range(1, 21)])
+    cache.delete('media_stats_top')
+
+@receiver(post_save, sender=MediaItem)
+@receiver(post_delete, sender=MediaItem)
+def clear_media_item_cache(sender, instance, **kwargs):
+    cache.delete(f'media_detail_{instance.id}')
+    cache.delete('media_stats_top')
