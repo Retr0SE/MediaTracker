@@ -127,25 +127,25 @@ kinemio/
 ## Скріншоти тестування
 
 ### Документація API (Swagger UI)
-![Документація Swagger UI](screenshots/swagger-ui.png)
+![Документація Swagger UI](screenshots/lab1/swagger-ui.png)
 
 ### Створення запису (POST — 201 Created)
-![Тестування POST запиту](screenshots/crud-post.png)
+![Тестування POST запиту](screenshots/lab1/crud-post.png)
 
 ### Отримання даних (GET — 200 OK)
-![Тестування GET запиту](screenshots/crud-get.png)
+![Тестування GET запиту](screenshots/lab1/crud-get.png)
 
 ### Видалення (DELETE)
-![Тестування PATCH та DELETE запитів](screenshots/crud-patch.png)
+![Тестування PATCH та DELETE запитів](screenshots/lab1/crud-patch.png)
 
 ### Оновлення (PATCH)
-![Тестування PATCH та DELETE запитів](screenshots/crud-delete.png)
+![Тестування PATCH та DELETE запитів](screenshots/lab1/crud-delete.png)
 
 ### Перевірка валідації даних (400 Bad Request)
-![Помилка валідації 400](screenshots/error-400.png)
+![Помилка валідації 400](screenshots/lab1/error-400.png)
 
 ### Обробка неіснуючого ресурсу (404 Not Found)
-![Помилка 404 Not Found](screenshots/error-404.png)
+![Помилка 404 Not Found](screenshots/lab1/error-404.png)
 
 ## Висновки
 

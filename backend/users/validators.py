@@ -7,7 +7,7 @@ ALLOWED_FILE_TYPES = {
     'image/jpeg': ['.jpg', '.jpeg'],
     'image/png': ['.png',],
     'image/gif': ['.gif'],
-    'apllication/pdf': ['.pdf']
+    'application/pdf': ['.pdf']
 }
 
 def validate_uploaded_file(file):
