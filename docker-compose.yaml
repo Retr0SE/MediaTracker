@@ -27,6 +27,8 @@ services:
        - .env
     depends_on:
       - db
+      - redis
+      
   frontend:
     build: ./frontend
     volumes:
@@ -45,6 +47,19 @@ services:
     volumes:
       - redis_data:/data
     restart: unless-stopped
+
+  celery:
+    build: ./backend
+    command: celery -A config worker --loglevel=info
+    volumes:
+      - ./backend:/app
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
 volumes:
  postgres_data:
  redis_data:
