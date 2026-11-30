@@ -4,6 +4,7 @@ import { useToast } from '../contexts/ToastContext'
 import { useState, useEffect } from 'react'
 import { API_BASE_URL } from '../config'
 import ConfirmModal from './ConfirmModal'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function Header({ isSimple = false}){
     const { authFetch, logout, token } = useAuth()
@@ -19,6 +20,8 @@ export default function Header({ isSimple = false}){
     const [searchResults, setSearchResults] = useState([])
     const [showDropdown, setShowDropdown] = useState(false)
     const [isSearching, setIsSearching] = useState(false)
+
+    const { theme, toggleTheme } = useTheme()
 
     const handleLogoutConfirm = () => {
         setIsLogoutModalOpen(false)
@@ -144,8 +147,9 @@ return (
                             onFocus={() => { if(searchResults.length > 0) setShowDropdown(true) }}
                             autoFocus
                         />
-                        {searchQuery && (
-                            <span 
+                        {isSearching && <span className="header-search-icon" title="Пошук...">⏳</span>}
+                        {!isSearching && searchQuery && (
+                            <span
                                 onClick={() => { setSearchQuery(''); setSearchResults([]); setShowDropdown(false); }}
                                 className="search-clear-btn"
                                 title="Очистити пошук"
@@ -234,12 +238,46 @@ return (
                                     </svg>
                                     <span className="profile-text-mobile">Профіль</span>
                                 </Link>
+                                <Link to="/about" className={`btn-nav ${isActive('/about') ? 'active-link' : ''}`} onClick={closeMenu}>
+                                    Про проєкт
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={toggleTheme}
+                                    className="btn-nav"
+                                    aria-label="Перемкнути тему"
+                                    title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+                                >
+                                    {theme === 'dark' ? '☀️' : '🌙'}
+                                </button>
                                 <button onClick={() => { closeMenu(); setIsLogoutModalOpen(true); }} className="btn-nav btn-logout">
                                     Вихід
                                 </button>
                             </nav>
                         </>
                     )}
+                    {!isSimple && !token && (
+                    <nav className="header-nav">
+                        <Link to="/" className="btn-nav">
+                            Головна
+                        </Link>
+                        <Link to="/about" className={`btn-nav ${isActive('/about') ? 'active-link' : ''}`}>
+                            Про проєкт
+                        </Link>
+                        <Link to="/login" className="btn-nav">
+                            Увійти
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="btn-nav"
+                            aria-label="Перемкнути тему"
+                            title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+                        >
+                            {theme === 'dark' ? '☀️' : '🌙'}
+                        </button>
+                    </nav>
+                )}
                 </>
             )}
         </header>

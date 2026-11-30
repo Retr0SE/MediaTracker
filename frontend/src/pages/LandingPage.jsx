@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useRef } from 'react';
-import Footer from '../components/Footer';
+import Footer from '@/components/layout/Footer';
 
 const MOVIE_LIST = [
     { id: 1, title: 'Dune: Part One', year: '2021', genre: 'Фантастика', status: 'Переглянуто', statusClass: 'watched', img: '/dune.jpg' },
