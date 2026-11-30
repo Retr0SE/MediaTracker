@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
@@ -89,7 +89,7 @@ function MyListPage(){
               setNextPageUrl(data.next)
             }
           } catch (error){
-            console.error('error loading list:', error)
+            console.error('Error loading list:', error)
           } finally {
             setIsLoading(false)
             setIsFetchingMore(false)
