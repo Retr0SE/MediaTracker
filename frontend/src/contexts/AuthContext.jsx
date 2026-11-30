@@ -1,88 +1,121 @@
-import React, { createContext, useContext, useState} from "react";
+import { createContext, useCallback, useContext, useState } from 'react';
+import { API_BASE_URL, STORAGE_KEYS } from '@/constants';
 
 const AuthContext = createContext();
 
-export const AuthProvider = ({children}) => {
-    const [token, setToken] = useState(localStorage.getItem('access'))
-    const [refreshToken, setRefreshToken] = useState(() => localStorage.getItem('refresh'))
+let refreshPromise = null;
 
+export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN));
+  const [refreshToken, setRefreshToken] = useState(() =>
+    localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN)
+  );
 
-    const login = (access, refresh) => {
-        setToken(access)
-        setRefreshToken(refresh)
-        localStorage.setItem('access', access)
-        localStorage.setItem('refresh', refresh)
-        
+  const login = useCallback((access, refresh) => {
+    setToken(access);
+    setRefreshToken(refresh);
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, access);
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refresh);
+  }, []);
+
+  const logout = useCallback(async (revokeOnServer = true) => {
+    const access = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const refresh = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+
+    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    setToken(null);
+    setRefreshToken(null);
+
+    if (revokeOnServer && refresh) {
+      try {
+        await fetch(`${API_BASE_URL}/api/users/logout/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(access ? { Authorization: `Bearer ${access}` } : {}),
+          },
+          body: JSON.stringify({ refresh }),
+        });
+      } catch {
+        // Ігноруємо мережеву помилку: локальну сесію вже очищено
+      }
     }
+  }, []);
 
-    const logout = () => {
-        localStorage.removeItem('access')
-        localStorage.removeItem('refresh')
-        setToken(null)
-        setRefreshToken(null)
-    };
+  const isAuthenticated = Boolean(token);
 
-    const isAuthenticated = Boolean(token)
+  const authFetch = useCallback(
+    async (url, options = {}) => {
+      let currentToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+      const fullURL = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
 
-    const authFetch = async(url, options = {}) => {
-        let currentToken = token;
+      let response = await fetch(fullURL, {
+        ...options,
+        headers: {
+          ...options.headers,
+          Authorization: `Bearer ${currentToken}`,
+        },
+      });
 
-        const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+      if (response.status === 401) {
+        const storedRefresh = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+        if (!storedRefresh) {
+          logout(false);
+          window.location.href = '/login';
+          return response;
+        }
 
-        const fullURL = url.startsWith('http') ? url : `${API_URL}${url}`
+        if (!refreshPromise) {
+          refreshPromise = fetch(`${API_BASE_URL}/api/token/refresh/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh: storedRefresh }),
+          })
+            .then(async (res) => {
+              if (!res.ok) throw new Error('Refresh failed');
+              const data = await res.json();
 
-        let response = await fetch(fullURL, {
+              localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, data.access);
+              setToken(data.access);
+
+              if (data.refresh) {
+                localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refresh);
+                setRefreshToken(data.refresh);
+              }
+
+              return data.access;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+
+        try {
+          currentToken = await refreshPromise;
+          response = await fetch(fullURL, {
             ...options,
             headers: {
-                ...options.headers,
-                'Authorization': `Bearer ${currentToken}`
-            }
-        })
-
-        if (response.status === 401 && refreshToken){
-            try{
-                const refreshRes = await fetch(`${API_URL}/api/token/refresh/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-type': 'application/json'
-
-                    },
-                    body: JSON.stringify({refresh: refreshToken})
-                })
-
-                if (refreshRes.ok){
-                    const data = await refreshRes.json()
-
-                    setToken(data.access)
-                    localStorage.setItem('access', data.access)
-                    currentToken = data.access
-
-                    response = await fetch(fullURL, {
-                        ...options, 
-                        headers: {
-                            ...options.headers,
-                            'Authorization': `Bearer ${currentToken}`
-                        }
-                    })
-                } else {
-                    logout()
-                    window.location.href = '/login'
-                }
-            } catch (error) {
-                logout()
-                window.location.href = '/login'
-            }
+              ...options.headers,
+              Authorization: `Bearer ${currentToken}`,
+            },
+          });
+        } catch {
+          logout(false);
+          window.location.href = '/login';
         }
-        return response
-    }
+      }
 
-    return (
-        <AuthContext.Provider value={{token, isAuthenticated, login, logout, authFetch}}>
-            {children}
-        </AuthContext.Provider>
-    );
-}
+      return response;
+    },
+    [logout]
+  );
 
-export const useAuth = () => {
-    return useContext(AuthContext)
-}
+  return (
+    <AuthContext.Provider value={{ token, refreshToken, isAuthenticated, login, logout, authFetch }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
