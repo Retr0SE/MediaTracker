@@ -1,4 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary-50: #f5f3ff;
+  --color-primary-100: #ede9fe;
+  --color-primary-500: #8b5cf6;
+  --color-primary-600: #7c3aed;
+  --color-primary-700: #6d28d9;
+  --color-primary-900: #4c1d95;
+  --color-surface-dark: #0f0f11;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
 
 /* =========================================
    GLOBAL VARIABLES & BASE STYLES
@@ -26,17 +40,52 @@
     --border-light: #27272a;
 }
 
-*, *::before, *::after {
-    box-sizing: border-box;
-}
+@layer base{
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
 
-body {
-    margin: 0;
-    font-family: 'Inter', sans-serif;
-    background-color: var(--bg-color);
-    color: var(--text-main);
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    body {
+        margin: 0;
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+    }
+
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+        background: linear-gradient(90deg, #ffffff, #a1a1aa);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.5px;
+    }
+
+/* =========================================
+   GLOBAL UI COMPONENTS (Inputs, Toasts, Skeletons, Scrollbar)
+   ========================================= */
+    input {
+        background: var(--card-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-light);
+        border-radius: 12px;
+        padding: 14px 20px;
+        font-size: 1rem;
+        outline: none;
+        transition: all 0.2s ease;
+        width: 100%;
+        box-sizing: border-box;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    input:focus {
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+    }
 }
 
 .app-container {
@@ -45,39 +94,6 @@ body {
     max-width: 1100px;
     margin: 0 auto;
     padding: 40px 20px;
-}
-
-h1 {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin: 0;
-    background: linear-gradient(90deg, #ffffff, #a1a1aa);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -0.5px;
-}
-
-/* =========================================
-   GLOBAL UI COMPONENTS (Inputs, Toasts, Skeletons, Scrollbar)
-   ========================================= */
-input {
-    background: var(--card-bg);
-    color: var(--text-main);
-    border: 1px solid var(--border-light);
-    border-radius: 12px;
-    padding: 14px 20px;
-    font-size: 1rem;
-    outline: none;
-    transition: all 0.2s ease;
-    width: 100%;
-    box-sizing: border-box;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-input:focus {
-    border-color: var(--accent-blue);
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
 }
 
 .not-found-container {
@@ -256,7 +272,7 @@ input:focus {
   position: sticky; 
   top: 0;
   z-index: 100;
-  margin-bottom: 30px;
+  margin-bottom: 0;
 }
 
 .header-logo {
@@ -2633,3 +2649,129 @@ input:focus {
 
 /* --- SAFARI TOUCH FIX --- */
 input, select, textarea, button { touch-action: manipulation; }
+
+
+/* =========================================
+   LIGHT THEME OVERRIDES (коли на <html> немає .dark)
+   ========================================= */
+html:not(.dark) {
+    --bg-color: #f8fafc;
+    --card-bg: #ffffff;
+    --card-hover: #f1f5f9;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+
+    --bg-base: #f8fafc;
+    --bg-surface: #ffffff;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --border-light: #e2e8f0;
+}
+
+html:not(.dark) h1 {
+    background: linear-gradient(90deg, #0f172a, #475569);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+html:not(.dark) .app-header {
+    background-color: rgba(255, 255, 255, 0.85);
+    border-bottom-color: #e2e8f0;
+}
+
+html:not(.dark) .header-logo-text,
+html:not(.dark) .header-logo:hover .header-logo-text {
+    color: #0f172a;
+}
+
+html:not(.dark) .btn-nav:hover,
+html:not(.dark) .btn-logout:hover {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .btn-nav.active-link {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.1);
+}
+
+html:not(.dark) .header-nav.mobile-open {
+    background: rgba(255, 255, 255, 0.98);
+}
+
+html:not(.dark) .search-input-glass {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .glass-dropdown {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border-color: #e2e8f0 !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12) !important;
+}
+
+html:not(.dark) .glass-dropdown .search-item:hover {
+    background: #f1f5f9 !important;
+}
+
+html:not(.dark) .search-item-title,
+html:not(.dark) .chart-title,
+html:not(.dark) .donut-center-value,
+html:not(.dark) .community-title,
+html:not(.dark) .friend-username,
+html:not(.dark) .friend-profile-name,
+html:not(.dark) .friend-media-title {
+    color: #0f172a;
+}
+
+html:not(.dark) .home-wrapper,
+html:not(.dark) .profile-wrapper {
+    background-color: #f8fafc;
+}
+
+html:not(.dark) .glass-card {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-color: #e2e8f0 !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+html:not(.dark) .glass-card:hover {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1) !important;
+}
+
+html:not(.dark) .stars-container,
+html:not(.dark) .friend-review-box,
+html:not(.dark) .friend-review-quote {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+}
+
+html:not(.dark) .details-plot p {
+    color: #334155;
+}
+
+html:not(.dark) .top-sort-select option {
+    background-color: #ffffff;
+    color: #0f172a;
+}
+
+html:not(.dark) .btn-back-modern,
+html:not(.dark) .btn-card-action,
+html:not(.dark) .btn-follow-compact.is-following,
+html:not(.dark) .btn-load-more {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+html:not(.dark) .empty-state-glass {
+    background: #ffffff;
+    border-color: #cbd5e1;
+}
