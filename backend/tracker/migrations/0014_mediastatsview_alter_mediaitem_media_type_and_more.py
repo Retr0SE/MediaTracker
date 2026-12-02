@@ -3,6 +3,35 @@
 from django.conf import settings
 from django.db import migrations, models
 
+def create_media_stats_view(apps, schema_editor):
+    schema_editor.execute("""
+        CREATE VIEW tracker_media_stats_views AS
+        SELECT
+            m.id AS media_item_id,
+            m.title,
+            m.media_type,
+            COUNT(um.id) AS trackers_count,
+            ROUND(CAST(AVG(um.score) AS NUMERIC), 2) AS avg_user_score,
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN um.status = 'completed' THEN 1
+                        ELSE 0
+                    END
+                ),
+                0
+            ) AS completed_count
+        FROM tracker_mediaitem m
+        LEFT JOIN tracker_usermedia um
+            ON um.media_item_id = m.id
+        GROUP BY m.id, m.title, m.media_type;
+    """)
+
+
+def drop_media_stats_view(apps, schema_editor):
+    schema_editor.execute(
+        "DROP VIEW IF EXISTS tracker_media_stats_views;"
+    )
 
 class Migration(migrations.Migration):
 
@@ -57,20 +86,8 @@ class Migration(migrations.Migration):
             model_name='usermedia',
             index=models.Index(fields=['user', '-score'], name='um_user_score_idx'),
         ),
-        migrations.RunSQL(
-            sql="""
-            CREATE OR REPLACE VIEW tracker_media_stats_views AS 
-            SELECT
-                m.id AS media_item_id,
-                m.title,
-                m.media_type,
-                COUNT(um.id) AS trackers_count,
-                ROUND(AVG(um.score)::numeric, 2) AS avg_user_score,
-                COUNT(um.id) FILTER (WHERE um.status='completed') AS completed_count
-            FROM tracker_mediaitem m
-            LEFT JOIN tracker_usermedia um ON um.media_item_id = m.id
-            GROUP BY m.id, m.title, m.media_type;
-            """, 
-            reverse_sql="DROP VIEW IF EXISTS tracker_media_stats_views",
+        migrations.RunPython(
+            create_media_stats_view,
+            reverse_code=drop_media_stats_view,
         )
     ]
