@@ -7,6 +7,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, status, filters, serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.filters import SearchFilter
 from rest_framework.views import APIView
 
 from .models import UserMedia, MediaItem, MediaStatsView
@@ -63,8 +64,9 @@ class LiveSearchAPIView(APIView):
 class UserMediaListAPIView(generics.ListAPIView):
     serializer_class = UserMediaSerializer
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, NullsLastOrderingFilter]
+    filter_backends = [DjangoFilterBackend, SearchFilter, NullsLastOrderingFilter]
     filterset_fields = ['status', 'media_item__media_type']
+    search_fields = ['media_item__title', 'media_item__genre', 'review']
     ordering_fields = ['id', 'score', 'media_item__title', 'media_item__release_year']
     ordering = ['-id']
 
@@ -139,14 +141,22 @@ class AddMediaAPIView(APIView):
                     defaults=media_data,
                 )
 
+            initial_status = request.data.get('status') or 'planned'
+            initial_score = request.data.get('score')
+            initial_review = request.data.get('review') or ''
+
             user_media, created = UserMedia.objects.get_or_create(
                 user=request.user,
                 media_item=media_item,
-                defaults={'status': 'planned'}
+                defaults={
+                    'status': initial_status,
+                    'score': initial_score if initial_score != '' else None,
+                    'review': initial_review,
+                }
             )
 
             if created:
-                return Response({'message': 'Media successfully added to list.'}, status=status.HTTP_201_CREATED)
+                return Response({'id': user_media.id, 'message': 'Media successfully added to list.'}, status=status.HTTP_201_CREATED)
             return Response({'message': 'Media already exists in list.'}, status=status.HTTP_200_OK)
             
         return Response({'message': "Media not found in OMDb."}, status=status.HTTP_404_NOT_FOUND)
@@ -162,9 +172,9 @@ class UpdateMediaAPIView(APIView):
         if new_status:
             user_media.status = new_status
 
-        new_score = request.data.get('score')
-        if new_score is not None:
-            user_media.score = new_score
+        if 'score' is request.data:
+            new_score = request.data.get('score')
+            user_media.score = None if new_score in (None, '') else new_score
 
         if 'review' in request.data:
             user_media.review = request.data.get('review')  
