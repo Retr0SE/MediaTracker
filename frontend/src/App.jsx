@@ -1,8 +1,9 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { useAuth } from '@/contexts/AuthContext'
-import ErrorBoundary from '@/components/common/ErrorBoundary'
-import Layout from '@/components/layout/Layout'
-import Header from '@/components/Header'
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
+import ErrorBoundary from '@/components/common/ErrorBoundary';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import Layout from '@/components/layout/Layout';
+import Header from '@/components/Header';
 
 import LandingPage from '@/pages/LandingPage';
 import AboutPage from '@/pages/AboutPage';
@@ -14,10 +15,12 @@ import FriendProfilePage from '@/pages/FriendProfilePage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
+import DashboardPage from '@/pages/DashboardPage';
+import MediaCreatePage from './pages/MediaCreatePage';
+import MediaEditPage from './pages/MediaEditPage';
 
 function App() {
-
-  const {isAuthenticated} = useAuth()
+  const isAuthenticated = useAuthStore((state) => Boolean(state.accessToken));
 
   return (
     <ErrorBoundary>
@@ -57,23 +60,67 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route
             path="/my-list"
-            element={isAuthenticated ? <MyListPage /> : <Navigate to="/" replace />}
+            element={
+              <ProtectedRoute>
+                <MyListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-list/create"
+            element={
+              <ProtectedRoute>
+                <MediaCreatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-list/:id/edit"
+            element={
+              <ProtectedRoute>
+                <MediaEditPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/friends"
-            element={isAuthenticated ? <FriendsListPage /> : <Navigate to="/" replace />}
+            element={
+              <ProtectedRoute>
+                <FriendsListPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/title/:id"
-            element={isAuthenticated ? <MediaDetailsPage /> : <Navigate to="/" replace />}
+            element={
+              <ProtectedRoute>
+                <MediaDetailsPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/profile"
-            element={isAuthenticated ? <ProfilePage /> : <Navigate to="/" replace />}
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/users/:id"
-            element={isAuthenticated ? <FriendProfilePage /> : <Navigate to="/" replace />}
+            element={
+              <ProtectedRoute>
+                <FriendProfilePage />
+              </ProtectedRoute>
+            }
           />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -82,4 +129,4 @@ function App() {
   );
 }
 
-export default App
+export default App;
