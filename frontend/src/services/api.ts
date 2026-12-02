@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { API_BASE_URL, STORAGE_KEYS } from '@/constants';
+import { API_BASE_URL } from '@/constants';
+import { useAuthStore } from '@/stores/authStore';
 import type { ApiError, AuthTokens } from '@/types/api.types';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
@@ -14,9 +15,37 @@ const api = axios.create({
   },
 });
 
+let refreshPromise: Promise<string> | null = null;
+
+export async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    const refreshToken = useAuthStore.getState().refreshToken;
+    if (!refreshToken) {
+      await useAuthStore.getState().logout(false)
+      throw new Error('Refresh token is missing')
+    }
+    
+    refreshPromise = axios
+      .post<AuthTokens>(`${API_BASE_URL}/api/token/refresh/`, {refresh: refreshToken})
+      .then(({ data }) => {
+        useAuthStore.getState().setTokens(data.access, data.refresh);
+        return data.access
+      })
+      .catch(async (err) => {
+        await useAuthStore.getState().logout(false);
+        throw err
+      })
+      .finally(() => {
+        refreshPromise = null;
+      })
+  }
+
+  return refreshPromise;
+}
+
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const token = useAuthStore.getState().accessToken;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -34,35 +63,17 @@ api.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes('/token/refresh/')
+      !originalRequest.url?.includes('/token/')
     ) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-
-      if (refreshToken) {
-        try {
-          const { data } = await axios.post<AuthTokens>(`${API_BASE_URL}/api/token/refresh/`, {
-            refresh: refreshToken,
-          });
-
-          localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, data.access);
-          if (data.refresh) {
-            localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refresh);
-          }
-
-          originalRequest.headers.Authorization = `Bearer ${data.access}`;
-          return api(originalRequest);
-        } catch {
-          localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-          localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-          window.location.href = '/login';
-        }
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-        window.location.href = '/login';
-      }
+      try{
+      const newAccess = await refreshAccessToken();
+      originalRequest.headers.Authorization = `Bearer ${newAccess}`
+      return api(originalRequest)
+    } catch {
+      return Promise.reject(error)
     }
-
+  }
     return Promise.reject(error);
   }
 );
