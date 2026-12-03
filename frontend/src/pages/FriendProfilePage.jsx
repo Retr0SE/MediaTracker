@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/constants';
 import api, { getApiErrorMessage } from '@/services/api';
+import OnlineStatusBadge from '@/components/OnlineStatusBadge';
 
 const STATUS_LABELS = {
   planned: 'Заплановано',
@@ -153,7 +154,8 @@ const FriendProfilePage = () => {
           />
 
           <h1 className="friend-profile-name">{profile.username}</h1>
-
+          <OnlineStatusBadge userId={profile.id ?? id} />
+          
           <div className="friend-stats-container">
             <span className="stat-badge">{userMedia.length} тайтлів</span>
           </div>

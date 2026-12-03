@@ -8,6 +8,9 @@ import { useTheme } from '@/hooks/useTheme';
 import { API_BASE_URL } from '@/constants';
 import api, { getApiErrorMessage } from '@/services/api';
 import ConfirmModal from './ConfirmModal';
+import NotificationBell from './NotificationBell';
+import { useNotificationsStore } from '@/stores/notificationsStore';
+import { usePresenceStore } from '@/stores/presenceStore';
 
 export default function Header({ isSimple = false }) {
   const token = useAuthStore((state) => state.accessToken);
@@ -32,6 +35,8 @@ export default function Header({ isSimple = false }) {
   const handleLogoutConfirm = async () => {
     setIsLogoutModalOpen(false);
     await logout();
+    useNotificationsStore.getState().clearAll();
+    usePresenceStore.getState().reset();
     queryClient.clear();
     showToast('Ви вийшли з системи.', 'info');
     navigate('/', { replace: true });
@@ -368,6 +373,7 @@ export default function Header({ isSimple = false }) {
                   >
                     Про проєкт
                   </Link>
+                  <NotificationBell/>
                   <button
                     type="button"
                     onClick={toggleTheme}

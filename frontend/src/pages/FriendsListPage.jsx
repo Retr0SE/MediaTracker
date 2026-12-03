@@ -4,6 +4,7 @@ import { isCancel } from 'axios';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/constants';
 import api, { getApiErrorMessage } from '@/services/api';
+import OnlineStatusBadge from '@/components/OnlineStatusBadge';
 
 const FriendsListPage = () => {
   const [query, setQuery] = useState('');
@@ -190,9 +191,12 @@ const FriendsListPage = () => {
                 </div>
 
                 <div className="friend-info">
-                  <Link to={`/users/${user.id}`} style={{ textDecoration: 'none' }}>
-                    <h3 className="friend-username">{user.username}</h3>
-                  </Link>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <Link to={`/users/${user.id}`} style={{ textDecoration: 'none' }}>
+                      <h3 className="friend-username">{user.username}</h3>
+                    </Link>
+                    <OnlineStatusBadge userId={user.id} />
+                  </div>
                   <p className="friend-status">
                     {user.is_following ? 'Відстежується' : 'Новий користувач'}
                   </p>
