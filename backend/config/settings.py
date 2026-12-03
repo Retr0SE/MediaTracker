@@ -9,7 +9,9 @@ env = environ.Env(
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-env.read_env(BASE_DIR.parent / '.env')
+env_file = BASE_DIR.parent / '.env'
+if env_file.exists():
+    env.read_env(env_file)
 
 SECRET_KEY = env('SECRET_KEY')
 
@@ -261,3 +263,5 @@ LOGGING = {
         'realtime': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     }
 }
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
