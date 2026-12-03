@@ -7,7 +7,7 @@ import { useSocketConnection } from '@/hooks/useSocketConnection';
 import { useSocketEvent } from '@/hooks/useSocketEvent';
 import { usePresenceStore } from '@/stores/presenceStore';
 import { useLocation } from 'react-router-dom';
-import PageTransition from '../PageTranstition';
+import PageTransition from '../common/PageTransition';
 
 interface ConnectionReadyPayload {
   online_users?: Array<number | { id?: number; user_id?: number }>;
