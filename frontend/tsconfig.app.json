@@ -5,6 +5,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
+    "types": ["vite/client", "vitest/globals"],
 
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
