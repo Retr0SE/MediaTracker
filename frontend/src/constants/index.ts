@@ -13,8 +13,6 @@ export const STORAGE_KEYS = {
 export const MEDIA_TYPE_LABELS = {
   movie: 'Фільм',
   series: 'Серіал',
-  anime: 'Аніме',
-  book: 'Книга',
 } as const;
 
 export const MEDIA_STATUS_LABELS = {

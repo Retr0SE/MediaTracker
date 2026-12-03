@@ -1,7 +1,7 @@
 import api from '@/services/api';
 import { API_BASE_URL } from '@/constants';
 
-export type MediaType = 'movie' | 'series' | 'anime' | 'book';
+export type MediaType = 'movie' | 'series';
 export type WatchStatus = 'planned' | 'in_progress' | 'completed' | 'dropped';
 
 export interface MediaItemRecord {

@@ -1,5 +1,5 @@
 export type UserRole = 'USER' | 'MODERATOR' | 'ADMIN';
-export type MediaType = 'movie' | 'series' | 'anime' | 'book';
+export type MediaType = 'movie' | 'series';
 export type MediaStatus = 'planned' | 'in_progress' | 'completed' | 'dropped';
 export type NotificationType = 'NEW_FOLLOWER' | 'MEDIA_UPDATE' | 'SYSTEM';
 export type NotificationPriority = 'LOW' | 'NORMAL' | 'HIGH';
