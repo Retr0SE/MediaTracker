@@ -172,7 +172,7 @@ class UpdateMediaAPIView(APIView):
         if new_status:
             user_media.status = new_status
 
-        if 'score' is request.data:
+        if 'score' in request.data:
             new_score = request.data.get('score')
             user_media.score = None if new_score in (None, '') else new_score
 
