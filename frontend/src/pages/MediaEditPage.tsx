@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -17,7 +17,9 @@ import FormField from '@/components/common/FormField';
 import Input from '@/components/common/Input';
 import Button from '@/components/common/Button';
 import ErrorAlert from '@/components/common/ErrorAlert';
-import { TableSkeleton } from '@/components/common/Skeleton';
+import Skeleton, { TableSkeleton } from '@/components/common/Skeleton';
+
+const RichTextEditor = lazy(() => import('@/components/RichTextEditor'));
 
 const FIELD_CLASS =
   'w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
@@ -36,6 +38,7 @@ export default function MediaEditPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -153,11 +156,14 @@ export default function MediaEditPage() {
             </div>
 
             <FormField label="Моя рецензія" error={errors.review?.message}>
-              <textarea
-                rows={5}
-                placeholder="Напишіть свої враження від перегляду..."
-                className={FIELD_CLASS}
-                {...register('review')}
+              <Controller
+                name="review"
+                control={control}
+                render={({ field }) => (
+                  <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+                    <RichTextEditor value={field.value ?? ''} onChange={field.onChange} />
+                  </Suspense>
+                )}
               />
             </FormField>
 

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/constants';
 import api, { getApiErrorMessage } from '@/services/api';
+import AvatarCropModal from '@/components/AvatarCropModal';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -14,6 +15,9 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [userData, setUserData] = useState(null);
   const [statsData, setStatsData] = useState(null);
+
+  const [pendingAvatarFile, setPendingAvatarFile] = useState(null)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
 
   const handleAvatarClick = () => fileInputRef.current?.click();
 
@@ -35,37 +39,45 @@ export default function ProfilePage() {
     return url;
   };
 
-  const handleFileChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
+  const handleFileChange = (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Файл занадто великий. Максимум 5 MB.', 'error');
-      return;
-    }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('Файл занадто великий. Максимум 5 MB.', 'error');
+    return;
+  }
 
-    const formData = new FormData();
-    formData.append('avatar', file);
+  setPendingAvatarFile(file);
+};
 
-    try {
-      const { data: updatedUser } = await api.patch('/users/profile/', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+const handleConfirmAvatarCrop = async (croppedFile) => {
+  setIsUploadingAvatar(true);
+  const formData = new FormData();
+  formData.append('avatar', croppedFile);
 
-      setUserData((prev) => {
-        const next = { ...prev, avatar: updatedUser.avatar };
-        setUser(next);
-        return next;
-      });
-      showToast('Аватарку успішно оновлено!', 'success');
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(error, 'Не вдалося оновити аватарку. Перевірте формат файлу.'),
-        'error'
-      );
-    }
-  };
+  try {
+    const { data: updatedUser } = await api.patch('/users/profile/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+
+    setUserData((prev) => {
+      const next = { ...prev, avatar: updatedUser.avatar };
+      setUser(next);
+      return next;
+    });
+    setPendingAvatarFile(null);
+    showToast('Аватарку успішно оновлено!', 'success');
+  } catch (error) {
+    showToast(
+      getApiErrorMessage(error, 'Не вдалося оновити аватарку. Перевірте формат файлу.'),
+      'error'
+    );
+  } finally {
+    setIsUploadingAvatar(false);
+  }
+};
 
   useEffect(() => {
     let isCancelled = false;
@@ -469,6 +481,12 @@ export default function ProfilePage() {
           </>
         )}
       </div>
+      <AvatarCropModal
+        file={pendingAvatarFile}
+        isUploading={isUploadingAvatar}
+        onClose={() => setPendingAvatarFile(null)}
+        onConfirm={handleConfirmAvatarCrop}
+      />
     </div>
   );
 }
