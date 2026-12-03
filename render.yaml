@@ -21,8 +21,8 @@ services:
       - key: CHANNEL_REDIS_URL
         sync: false
       - key: CELERY_BROKER_URL
-        sunc: false
-      - keys: CELERY_RESULTS_BACKEND
+        sync: false
+      - key: CELERY_RESULTS_BACKEND
         sync: false
       - key: OMDB_API_KEY
         sync: false
